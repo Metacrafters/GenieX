@@ -232,6 +232,26 @@ geniex_ModelConfig extract_model_config(JNIEnv* env, jobject configObj) {
 
     config.n_gpu_layers = env->GetIntField(configObj, env->GetFieldID(cls, "nGpuLayers", "I"));
 
+    auto read_string = [&](const char* name) -> const char* {
+        jfieldID field = env->GetFieldID(cls, name, "Ljava/lang/String;");
+        jstring  value = static_cast<jstring>(env->GetObjectField(configObj, field));
+        return value ? hold_c_str(jstring2str(env, value)) : nullptr;
+    };
+    config.type_k             = read_string("typeK");
+    config.type_v             = read_string("typeV");
+    config.flash_attn_type    = read_string("flashAttnType");
+    config.pooling_type       = read_string("poolingType");
+    config.load_mode          = read_string("loadMode");
+    config.defrag_thold       = env->GetFloatField(configObj, env->GetFieldID(cls, "defragThold", "F"));
+    config.embeddings         = env->GetBooleanField(configObj, env->GetFieldID(cls, "embeddings", "Z"));
+    config.offload_kqv        = env->GetBooleanField(configObj, env->GetFieldID(cls, "offloadKqv", "Z"));
+    config.no_perf            = env->GetBooleanField(configObj, env->GetFieldID(cls, "noPerf", "Z"));
+    config.swa_full           = env->GetBooleanField(configObj, env->GetFieldID(cls, "swaFull", "Z"));
+    config.kv_unified         = env->GetBooleanField(configObj, env->GetFieldID(cls, "kvUnified", "Z"));
+    config.llama_option_flags = GENIEX_LLAMA_OPTION_EMBEDDINGS | GENIEX_LLAMA_OPTION_OFFLOAD_KQV |
+                                GENIEX_LLAMA_OPTION_NO_PERF | GENIEX_LLAMA_OPTION_SWA_FULL |
+                                GENIEX_LLAMA_OPTION_KV_UNIFIED | GENIEX_LLAMA_OPTION_DEFRAG_THOLD;
+
     // chat_template_path
     jfieldID fid              = env->GetFieldID(cls, "chat_template_path", "Ljava/lang/String;");
     jstring  jstr             = (jstring)env->GetObjectField(configObj, fid);

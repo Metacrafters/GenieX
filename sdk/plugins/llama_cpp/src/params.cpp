@@ -47,14 +47,19 @@ llama_model_params build_model_params(const geniex_ModelConfig& config, Device d
     static const bool mmap_matrix[3][3] = {
         {true, false, false},   // Linux
         {false, false, false},  // Windows
-        {true, true, false}   // Android
+        {true, true, false}     // Android
     };
-
-    bool use_mmap = mmap_matrix[static_cast<int>(kHostPlatform)][static_cast<int>(device)];
-
-    llama_model_params mpar = llama_model_default_params();
-    mpar.load_mode          = use_mmap ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
-    mpar.n_gpu_layers       = config.n_gpu_layers;
+    bool               use_mmap = mmap_matrix[static_cast<int>(kHostPlatform)][static_cast<int>(device)];
+    llama_model_params mpar     = llama_model_default_params();
+    mpar.n_gpu_layers           = config.n_gpu_layers;
+    mpar.load_mode              = use_mmap ? LLAMA_LOAD_MODE_MMAP : LLAMA_LOAD_MODE_NONE;
+    if (config.load_mode && config.load_mode[0]) {
+        try {
+            mpar.load_mode = llama_load_mode_from_str(config.load_mode);
+        } catch (const std::exception& e) {
+            GENIEX_LOG_ERROR("invalid load_mode '{}': {}; keeping default", config.load_mode, e.what());
+        }
+    }
     GENIEX_LOG_INFO("[Optimise] model params: n_gpu_layers={}, load_mode={}",
         mpar.n_gpu_layers,
         llama_load_mode_name(mpar.load_mode));
@@ -94,7 +99,6 @@ llama_context_params build_context_params(
         {true, false, true},  // Windows
         {true, false, true}   // Android
     };
-
     uint32_t ubatch = ubatch_matrix[static_cast<int>(kHostPlatform)][static_cast<int>(device)];
     bool     fa     = fa_matrix[static_cast<int>(kHostPlatform)][static_cast<int>(device)];
 
@@ -108,6 +112,61 @@ llama_context_params build_context_params(
     cpar.n_threads_batch      = resolve_n_threads(config.n_threads_batch);
     cpar.flash_attn_type      = static_cast<llama_flash_attn_type>(fa);
     cpar.no_perf              = false;
+    auto has_option           = [&config](uint32_t flag) { return (config.llama_option_flags & flag) != 0; };
+    if (has_option(GENIEX_LLAMA_OPTION_DEFRAG_THOLD)) cpar.defrag_thold = config.defrag_thold;
+    if (has_option(GENIEX_LLAMA_OPTION_EMBEDDINGS)) cpar.embeddings = config.embeddings;
+    if (has_option(GENIEX_LLAMA_OPTION_OFFLOAD_KQV)) cpar.offload_kqv = config.offload_kqv;
+    if (has_option(GENIEX_LLAMA_OPTION_NO_PERF)) cpar.no_perf = config.no_perf;
+    if (has_option(GENIEX_LLAMA_OPTION_SWA_FULL)) cpar.swa_full = config.swa_full;
+    if (has_option(GENIEX_LLAMA_OPTION_KV_UNIFIED)) cpar.kv_unified = config.kv_unified;
+    if (config.type_k && config.type_k[0]) {
+        bool found = false;
+        for (int i = 0; i < GGML_TYPE_COUNT; ++i) {
+            const char* name = ggml_type_name(static_cast<ggml_type>(i));
+            if (name && strcmp(config.type_k, name) == 0) {
+                cpar.type_k = static_cast<ggml_type>(i);
+                found       = true;
+            }
+        }
+        if (!found) GENIEX_LOG_ERROR("unknown type_k '{}'; keeping default", config.type_k);
+    }
+    if (config.type_v && config.type_v[0]) {
+        bool found = false;
+        for (int i = 0; i < GGML_TYPE_COUNT; ++i) {
+            const char* name = ggml_type_name(static_cast<ggml_type>(i));
+            if (name && strcmp(config.type_v, name) == 0) {
+                cpar.type_v = static_cast<ggml_type>(i);
+                found       = true;
+            }
+        }
+        if (!found) GENIEX_LOG_ERROR("unknown type_v '{}'; keeping default", config.type_v);
+    }
+    if (config.flash_attn_type && config.flash_attn_type[0]) {
+        const std::string value(config.flash_attn_type);
+        if (value == "enabled")
+            cpar.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
+        else if (value == "disabled")
+            cpar.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_DISABLED;
+        else if (value == "auto")
+            cpar.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_AUTO;
+        else
+            GENIEX_LOG_ERROR("unknown flash_attn_type '{}'; keeping default", value);
+    }
+    if (config.pooling_type) {
+        const std::string value(config.pooling_type);
+        if (value == "unspecified" || value.empty())
+            cpar.pooling_type = LLAMA_POOLING_TYPE_UNSPECIFIED;
+        else if (value == "none")
+            cpar.pooling_type = LLAMA_POOLING_TYPE_NONE;
+        else if (value == "mean")
+            cpar.pooling_type = LLAMA_POOLING_TYPE_MEAN;
+        else if (value == "cls")
+            cpar.pooling_type = LLAMA_POOLING_TYPE_CLS;
+        else if (value == "last")
+            cpar.pooling_type = LLAMA_POOLING_TYPE_LAST;
+        else
+            GENIEX_LOG_ERROR("unknown pooling_type '{}'; keeping default", value);
+    }
 
     if (spec) {
         cpar.n_rs_seq     = spec->need_n_rs_seq();

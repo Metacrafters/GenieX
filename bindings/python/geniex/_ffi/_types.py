@@ -120,6 +120,18 @@ class geniex_ModelConfig(Structure):
         ('spec_n_min', c_int32),
         ('spec_p_min', c_float),
         ('power_mode', c_uint32),
+        ('type_k', c_char_p),
+        ('type_v', c_char_p),
+        ('flash_attn_type', c_char_p),
+        ('pooling_type', c_char_p),
+        ('load_mode', c_char_p),
+        ('defrag_thold', c_float),
+        ('embeddings', c_bool),
+        ('offload_kqv', c_bool),
+        ('no_perf', c_bool),
+        ('swa_full', c_bool),
+        ('kv_unified', c_bool),
+        ('llama_option_flags', c_uint32),
     ]
 
 

@@ -219,7 +219,9 @@ struct fmt::formatter<geniex_ModelConfig> {
     auto           format(const geniex_ModelConfig& p, fmt::format_context& ctx) const {
         return fmt::format_to(ctx.out(),
             "ModelConfig(n_ctx: {}, n_threads: {}, n_threads_batch: {}, n_batch: {}, n_ubatch: {}, n_seq_max: {}, "
-                      "n_gpu_layers: {}, "
+                      "n_gpu_layers: {}, type_k: {}, type_v: {}, flash_attn_type: {}, offload_kqv: {}, "
+                      "kv_unified: {}, defrag_thold: {}, swa_full: {}, embeddings: {}, pooling_type: {}, no_perf: {}, "
+                      "load_mode: {}, llama_option_flags: {}, "
                       "chat_template_path: {}, chat_template_content: {})",
             lp(p.n_ctx),
             lp(p.n_threads),
@@ -228,6 +230,18 @@ struct fmt::formatter<geniex_ModelConfig> {
             lp(p.n_ubatch),
             lp(p.n_seq_max),
             lp(p.n_gpu_layers),
+            lp(p.type_k),
+            lp(p.type_v),
+            lp(p.flash_attn_type),
+            lp(p.offload_kqv),
+            lp(p.kv_unified),
+            lp(p.defrag_thold),
+            lp(p.swa_full),
+            lp(p.embeddings),
+            lp(p.pooling_type),
+            lp(p.no_perf),
+            lp(p.load_mode),
+            lp(p.llama_option_flags),
             lp(p.chat_template_path),
             lp(p.chat_template_content));
     }

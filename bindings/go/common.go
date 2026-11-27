@@ -165,6 +165,17 @@ type ModelConfig struct {
 	SpecNMin            int32
 	SpecPMin            float32
 	PowerMode           PowerMode
+	TypeK               string
+	TypeV               string
+	FlashAttnType        string
+	OffloadKQV           *bool
+	KVUnified            *bool
+	DefragThold          *float32
+	SWAFull              *bool
+	Embeddings           *bool
+	PoolingType          string
+	NoPerf               *bool
+	LoadMode             string
 }
 
 // fillC writes mc into an embedded C struct; pair with freeCModelConfig to
@@ -187,6 +198,35 @@ func (mc ModelConfig) fillC(out *C.geniex_ModelConfig) {
 		spec_n_min:            C.int32_t(mc.SpecNMin),
 		spec_p_min:            C.float(mc.SpecPMin),
 		power_mode:            C.geniex_PowerMode(mc.PowerMode),
+		type_k:                cStringIfSet(mc.TypeK),
+		type_v:                cStringIfSet(mc.TypeV),
+		flash_attn_type:       cStringIfSet(mc.FlashAttnType),
+		pooling_type:          cStringIfSet(mc.PoolingType),
+		load_mode:             cStringIfSet(mc.LoadMode),
+	}
+	if mc.Embeddings != nil {
+		out.embeddings = C.bool(*mc.Embeddings)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_EMBEDDINGS
+	}
+	if mc.OffloadKQV != nil {
+		out.offload_kqv = C.bool(*mc.OffloadKQV)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_OFFLOAD_KQV
+	}
+	if mc.NoPerf != nil {
+		out.no_perf = C.bool(*mc.NoPerf)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_NO_PERF
+	}
+	if mc.SWAFull != nil {
+		out.swa_full = C.bool(*mc.SWAFull)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_SWA_FULL
+	}
+	if mc.KVUnified != nil {
+		out.kv_unified = C.bool(*mc.KVUnified)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_KV_UNIFIED
+	}
+	if mc.DefragThold != nil {
+		out.defrag_thold = C.float(*mc.DefragThold)
+		out.llama_option_flags |= C.GENIEX_LLAMA_OPTION_DEFRAG_THOLD
 	}
 }
 
@@ -198,6 +238,11 @@ func freeCModelConfig(c *C.geniex_ModelConfig) {
 	cFreeIfSet(unsafe.Pointer(c.chat_template_content))
 	cFreeIfSet(unsafe.Pointer(c.spec_type))
 	cFreeIfSet(unsafe.Pointer(c.spec_draft_model))
+	cFreeIfSet(unsafe.Pointer(c.type_k))
+	cFreeIfSet(unsafe.Pointer(c.type_v))
+	cFreeIfSet(unsafe.Pointer(c.flash_attn_type))
+	cFreeIfSet(unsafe.Pointer(c.pooling_type))
+	cFreeIfSet(unsafe.Pointer(c.load_mode))
 }
 
 // LCOV_EXCL_STOP

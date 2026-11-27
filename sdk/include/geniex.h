@@ -507,7 +507,32 @@ typedef struct {
     // it explicitly -- GENIEX_POWER_MODE_BURST when the user hasn't asked
     // for a specific mode.
     geniex_PowerMode power_mode;
+
+    // llama.cpp-only options. NULL strings and unset flags keep plugin defaults.
+    // Boolean/float options require their matching GENIEX_LLAMA_OPTION_* flag so
+    // zero-initialized configs retain upstream defaults.
+    const char* type_k;
+    const char* type_v;
+    const char* flash_attn_type;
+    const char* pooling_type;
+    const char* load_mode;
+    float       defrag_thold;
+    bool        embeddings;
+    bool        offload_kqv;
+    bool        no_perf;
+    bool        swa_full;
+    bool        kv_unified;
+    uint32_t    llama_option_flags;
 } geniex_ModelConfig;
+
+enum {
+    GENIEX_LLAMA_OPTION_EMBEDDINGS = 1u << 0,
+    GENIEX_LLAMA_OPTION_OFFLOAD_KQV = 1u << 1,
+    GENIEX_LLAMA_OPTION_NO_PERF = 1u << 2,
+    GENIEX_LLAMA_OPTION_SWA_FULL = 1u << 3,
+    GENIEX_LLAMA_OPTION_KV_UNIFIED = 1u << 4,
+    GENIEX_LLAMA_OPTION_DEFRAG_THOLD = 1u << 5,
+};
 
 /* ====================  LLM Handle  ======================================== */
 typedef struct geniex_LLM geniex_LLM; /* Opaque LLM handle */

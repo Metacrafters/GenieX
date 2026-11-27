@@ -58,4 +58,27 @@ data class ModelConfig(
      *  native geniex_PowerMode enum on the JNI side; an unknown alias falls
      *  back to burst with a logged warning. */
     val power_mode: String = "",
+
+    /** llama.cpp KV cache type for K (default: f16) */
+    val typeK: String = "f16",
+    /** llama.cpp KV cache type for V (default: f16) */
+    val typeV: String = "f16",
+    /** llama.cpp Flash Attention mode; empty keeps GenieX's device default */
+    val flashAttnType: String = "",
+    /** Offload KQV operations and KV cache (llama.cpp default: true) */
+    val offloadKqv: Boolean = true,
+    /** Share a unified KV cache (llama.cpp default: false) */
+    val kvUnified: Boolean = false,
+    /** KV cache defragmentation threshold (llama.cpp default: -1.0) */
+    val defragThold: Float = -1.0f,
+    /** Full size SWA cache (GenieX default: false) */
+    val swaFull: Boolean = false,
+    /** Extract embeddings (llama.cpp default: false) */
+    val embeddings: Boolean = false,
+    /** llama.cpp embedding pooling type (default: unspecified) */
+    val poolingType: String = "unspecified",
+    /** Disable llama.cpp performance timings (GenieX default: false) */
+    val noPerf: Boolean = false,
+    /** llama.cpp model loading mode; empty keeps GenieX's platform/device default */
+    val loadMode: String = "",
 )

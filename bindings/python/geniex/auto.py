@@ -262,7 +262,9 @@ def _build_model_config(plugin_id: str | None, n_ctx: int, n_gpu_layers: int, **
     }
     _bool_fields = {'enable_thinking'}
     _float_fields = {'spec_p_min'}
-    _str_fields = {'chat_template_path', 'chat_template_content', 'spec_type', 'spec_draft_model'}
+    _str_fields = {'chat_template_path', 'chat_template_content', 'spec_type', 'spec_draft_model',
+                   'type_k', 'type_v', 'flash_attn_type', 'pooling_type', 'load_mode'}
+    llama_bool_flags = {'embeddings': 1, 'offload_kqv': 2, 'no_perf': 4, 'swa_full': 8, 'kv_unified': 16}
     for k, v in kwargs.items():
         if k in _int_fields:
             setattr(cfg, k, int(v))
@@ -272,6 +274,12 @@ def _build_model_config(plugin_id: str | None, n_ctx: int, n_gpu_layers: int, **
             setattr(cfg, k, float(v))
         elif k in _str_fields and v is not None:
             setattr(cfg, k, v.encode())
+        elif k in llama_bool_flags:
+            setattr(cfg, k, bool(v))
+            cfg.llama_option_flags |= llama_bool_flags[k]
+        elif k == 'defrag_thold':
+            cfg.defrag_thold = float(v)
+            cfg.llama_option_flags |= 32
     return cfg
 
 
