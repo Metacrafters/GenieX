@@ -37,9 +37,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - platform: windows-arm64
-            runner: windows-11-arm
-            preset: arm64-windows-snapdragon-release
           - platform: linux-arm64
             runner: ubuntu-latest
             preset: arm64-linux-snapdragon-release
